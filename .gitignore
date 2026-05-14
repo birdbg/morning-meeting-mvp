@@ -4,3 +4,9 @@ node_modules/
 .env
 dist/
 .DS_Store
+venv/
+env/
+*.mp3
+*.pptx
+backend/app/storage/
+frontend/node_modules/

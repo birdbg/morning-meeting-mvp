@@ -2,6 +2,8 @@ from app.services.data_service import load_mock_data
 from app.core.llm import call_llm
 import json
 from datetime import datetime
+from pptx import Presentation
+from pathlib import Path
 MEETING_STORE = {}
 
 def _local_generate(data: dict) -> dict:
@@ -40,3 +42,63 @@ def list_meetings(): return list(MEETING_STORE.values())
 def update_meeting_file(meeting_id: int, field: str, value: str):
     if meeting_id in MEETING_STORE: MEETING_STORE[meeting_id][field] = value
     return MEETING_STORE.get(meeting_id)
+
+def parse_ppt(file_path: str) -> list:
+    """解析PPT文件，提取每页的标题和内容"""
+    slides = []
+    prs = Presentation(file_path)
+    
+    for idx, slide in enumerate(prs.slides, 1):
+        title = ""
+        content = ""
+        
+        for shape in slide.shapes:
+            if hasattr(shape, "text"):
+                text = shape.text.strip()
+                if text:
+                    if not title:
+                        title = text
+                    else:
+                        content += text + "\n"
+        
+        slides.append({
+            'page_no': idx,
+            'title': title or f"第{idx}页",
+            'content': content.strip() or f"第{idx}页内容",
+            'script': f"下面播报第{idx}页内容：{title or f'第{idx}页'}。{content.strip() or '请查看PPT详情。'}"
+        })
+    
+    return slides
+
+def update_meeting_from_ppt(meeting_id: int, file_path: str) -> dict:
+    """从上传的PPT更新会议内容"""
+    if meeting_id not in MEETING_STORE:
+        return None
+    
+    slides = parse_ppt(file_path)
+    
+    # 更新会议
+    MEETING_STORE[meeting_id]['slides'] = slides
+    MEETING_STORE[meeting_id]['summary'] = f"会议内容已从上传的PPT更新，共{len(slides)}页。"
+    MEETING_STORE[meeting_id]['audio_url'] = None  # 清空之前的音频
+    MEETING_STORE[meeting_id]['slide_audio_urls'] = []  # 清空每页音频
+    
+    return MEETING_STORE[meeting_id]
+
+def update_slide(meeting_id: int, slide_index: int, slide_data: dict) -> dict:
+    """更新单页内容"""
+    if meeting_id not in MEETING_STORE:
+        return None
+    
+    if slide_index < 0 or slide_index >= len(MEETING_STORE[meeting_id]['slides']):
+        return None
+    
+    MEETING_STORE[meeting_id]['slides'][slide_index]['title'] = slide_data.get('title', '')
+    MEETING_STORE[meeting_id]['slides'][slide_index]['content'] = slide_data.get('content', '')
+    MEETING_STORE[meeting_id]['slides'][slide_index]['script'] = slide_data.get('script', '')
+    
+    # 如果有单页音频，清空对应的音频
+    if 'slide_audio_urls' in MEETING_STORE[meeting_id] and len(MEETING_STORE[meeting_id]['slide_audio_urls']) > slide_index:
+        MEETING_STORE[meeting_id]['slide_audio_urls'][slide_index] = None
+    
+    return MEETING_STORE[meeting_id]
