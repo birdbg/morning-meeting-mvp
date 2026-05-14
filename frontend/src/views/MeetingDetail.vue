@@ -18,7 +18,8 @@
           <el-button type="warning" :loading="uploadLoading">上传PPT</el-button>
         </el-upload>
         <el-button type="success" :loading="audioLoading" @click="onGenerateAllAudio">生成全部语音</el-button>
-        <el-button type="primary" @click="$router.push(`/broadcast/${meeting.id}`)">进入播报</el-button>
+               <el-button type="info" :loading="asrLoading" @click="onRecognizeAllSlides">语音识别全部</el-button>
+               <el-button type="primary" @click="$router.push(`/broadcast/${meeting.id}`)">进入播报</el-button>
       </div>
     </div>
     <div class="card">
@@ -29,12 +30,12 @@
       </p>
     </div>
     <div style="display:grid;grid-template-columns:260px 1fr 360px;gap:16px;margin-top:20px">
-      <div class="card">
+      <div class="card page-directory">
         <h3>页面目录</h3>
-        <el-menu :default-active="String(currentIndex)" @select="idx => currentIndex = Number(idx)">
+        <el-menu :default-active="String(currentIndex)" @select="(idx: string) => currentIndex = Number(idx)">
           <el-menu-item v-for="(s, idx) in meeting.slides" :index="String(idx)" :key="s.page_no">
-            {{ s.page_no }}. {{ s.title }}
-            <el-tag v-if="hasSlideAudio(idx)" type="success" size="small" style="margin-left:8px">音频</el-tag>
+            <span>{{ s.page_no }}. {{ s.title }}</span>
+            <el-tag v-if="hasSlideAudio(idx)" type="success" size="small" style="margin-left:8px; flex-shrink: 0;">音频</el-tag>
           </el-menu-item>
         </el-menu>
       </div>
@@ -56,31 +57,43 @@
               <el-input v-model="editingSlide.content" type="textarea" :rows="6" />
             </el-form-item>
             <el-form-item label="播报稿">
-              <el-input v-model="editingSlide.script" type="textarea" :rows="4" />
-            </el-form-item>
-            <el-form-item>
-              <el-button type="primary" @click="saveSlide">保存</el-button>
-              <el-button @click="cancelEdit">取消</el-button>
-            </el-form-item>
-          </el-form>
-        </div>
+                          <el-input v-model="editingSlide.script" type="textarea" :rows="4" />
+                        </el-form-item>
+                        <el-form-item label="语音识别文本">
+                          <el-input v-model="editingSlide.recognized_text" type="textarea" :rows="3" placeholder="可手动输入或从语音识别结果粘贴" />
+                        </el-form-item>
+                        <el-form-item label="语音时长(秒)">
+                          <el-input-number v-model="editingSlide.duration" :min="0" :step="0.5" />
+                        </el-form-item>
+                        <el-form-item>
+                          <el-button type="primary" @click="saveSlide">保存</el-button>
+                          <el-button @click="cancelEdit">取消</el-button>
+                        </el-form-item>
+                      </el-form>
+                    </div>
         <div v-else>
-          <div class="slide-content">{{ currentSlide.content }}</div>
-          <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap">
-            <el-button size="small" type="warning" :loading="regenerateLoading" @click="onRegenerateScript">
-              重新生成播报稿
-            </el-button>
-            <el-button size="small" type="success" :loading="singleAudioLoading" @click="onGenerateSingleAudio">
-              生成此页语音
-            </el-button>
-          </div>
-          <audio 
-            v-if="getSlideAudioUrl(currentIndex)" 
-            :src="baseUrl + getSlideAudioUrl(currentIndex)" 
-            controls 
-            style="width:100%;margin-top:8px"
-          />
-        </div>
+                 <div class="slide-content">{{ currentSlide.content }}</div>
+                 <div v-if="currentSlide.recognized_text" style="margin-top:12px;padding:8px;background:#f5f5f5;border-radius:4px">
+                   <strong>识别文本：</strong>{{ currentSlide.recognized_text }}
+                 </div>
+                 <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap">
+                   <el-button size="small" type="warning" :loading="regenerateLoading" @click="onRegenerateScript">
+                     重新生成播报稿
+                   </el-button>
+                   <el-button size="small" type="success" :loading="singleAudioLoading" @click="onGenerateSingleAudio">
+                     生成此页语音
+                   </el-button>
+                   <el-button size="small" type="info" :loading="asrLoading" @click="onRecognizeSlideAudio">
+                     语音识别
+                   </el-button>
+                 </div>
+                 <audio
+                   v-if="getSlideAudioUrl(currentIndex)"
+                   :src="baseUrl + getSlideAudioUrl(currentIndex)"
+                   controls
+                   style="width:100%;margin-top:8px"
+                 />
+               </div>
       </div>
       <div class="card">
         <h3>逐页播报稿</h3>
@@ -93,7 +106,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { getMeeting, uploadPPT, updateSlide, regenerateScript, generateSlideAudio, generateAllSlideAudio } from '../api'
+import { getMeeting, uploadPPT, updateSlide, regenerateScript, generateSlideAudio, generateAllSlideAudio, recognizeSlideAudio, recognizeAllSlides } from '../api'
 import { ElMessage } from 'element-plus'
 
 const route = useRoute()
@@ -103,8 +116,9 @@ const uploadLoading = ref(false)
 const audioLoading = ref(false)
 const singleAudioLoading = ref(false)
 const regenerateLoading = ref(false)
+const asrLoading = ref(false)
 const isEditing = ref(false)
-const editingSlide = ref({ title: '', content: '', script: '' })
+const editingSlide = ref({ title: '', content: '', script: '', recognized_text: '', duration: 0 })
 const baseUrl = 'http://127.0.0.1:8000'
 
 const currentSlide = computed(() => meeting.value?.slides?.[currentIndex.value] || {})
@@ -113,7 +127,7 @@ async function load() {
   meeting.value = await getMeeting(route.params.id as string)
 }
 
-function hasSlideAudio(idx: number) {
+function hasSlideAudio(idx: string | number) {
   if (!meeting.value?.slide_audio_urls) return false
   return !!meeting.value.slide_audio_urls[idx]
 }
@@ -130,7 +144,9 @@ function toggleEdit() {
     editingSlide.value = {
       title: currentSlide.value.title || '',
       content: currentSlide.value.content || '',
-      script: currentSlide.value.script || ''
+      script: currentSlide.value.script || '',
+      recognized_text: currentSlide.value.recognized_text || '',
+      duration: currentSlide.value.duration || 0
     }
     isEditing.value = true
   }
@@ -179,15 +195,39 @@ async function onGenerateAllAudio() {
 }
 
 async function onGenerateSingleAudio() {
-  singleAudioLoading.value = true
-  try {
-    meeting.value = await generateSlideAudio(route.params.id as string, currentIndex.value)
-    ElMessage.success('语音生成成功！')
-  } catch (e) {
-    ElMessage.error('语音生成失败')
-  } finally {
-    singleAudioLoading.value = false
-  }
+ singleAudioLoading.value = true
+ try {
+   meeting.value = await generateSlideAudio(route.params.id as string, currentIndex.value)
+   ElMessage.success('语音生成成功！')
+ } catch (e) {
+   ElMessage.error('语音生成失败')
+ } finally {
+   singleAudioLoading.value = false
+ }
+}
+
+async function onRecognizeSlideAudio() {
+ asrLoading.value = true
+ try {
+   meeting.value = await recognizeSlideAudio(route.params.id as string, currentIndex.value)
+   ElMessage.success('语音识别完成！')
+ } catch (e) {
+   ElMessage.error('语音识别失败')
+ } finally {
+   asrLoading.value = false
+ }
+}
+
+async function onRecognizeAllSlides() {
+ asrLoading.value = true
+ try {
+   meeting.value = await recognizeAllSlides(route.params.id as string)
+   ElMessage.success('全部语音识别完成！')
+ } catch (e) {
+   ElMessage.error('语音识别失败')
+ } finally {
+   asrLoading.value = false
+ }
 }
 
 async function beforeUpload(file: File) {
@@ -234,5 +274,19 @@ onMounted(load)
 }
 .slide-header .slide-title {
   margin-bottom: 0;
+}
+:deep(.el-menu-item) {
+  white-space: normal;
+  word-break: break-word;
+  height: auto;
+  min-height: 48px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  line-height: 1.4;
+}
+:deep(.page-directory .el-menu-item) {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
 }
 </style>

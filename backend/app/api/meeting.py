@@ -11,6 +11,8 @@ class SlideUpdate(BaseModel):
     title: str
     content: str
     script: str
+    recognized_text: str = ''
+    duration: float = 0.0
 
 @router.post('/generate')
 def create_meeting():

@@ -11,7 +11,7 @@ export async function uploadPPT(id:string|number, file:File){
   })
   return res.data
 }
-export async function updateSlide(id:string|number, slideIndex:number, data:{title:string, content:string, script:string}){
+export async function updateSlide(id:string|number, slideIndex:number, data:{title:string, content:string, script:string, recognized_text?:string, duration?:number}){
   const res = await api.put(`/api/meeting/${id}/slides/${slideIndex}`, data)
   return res.data
 }
@@ -30,4 +30,14 @@ export async function generateAllSlideAudio(id:string|number){
 export async function getConfig(){const res=await api.get('/api/config');return res.data}
 export async function updateConfig(data:{LLM_API_KEY?:string, LLM_BASE_URL?:string, LLM_MODEL?:string}){
   const res=await api.put('/api/config', data);return res.data
+}
+export async function listModels(){const res=await api.get('/api/config/models');return res.data}
+export async function recognizeSlideAudio(id:string|number, slideIndex:number){
+  const res=await api.post(`/api/asr/recognize/${id}/${slideIndex}`);return res.data
+}
+export async function recognizeAllSlides(id:string|number){
+  const res=await api.post(`/api/asr/recognize-all/${id}`);return res.data
+}
+export async function updateRecognizedText(id:string|number, slideIndex:number, text:string, duration?:number){
+  const res=await api.put(`/api/asr/recognized-text/${id}/${slideIndex}?text=${encodeURIComponent(text)}&duration=${duration || 0}`);return res.data
 }

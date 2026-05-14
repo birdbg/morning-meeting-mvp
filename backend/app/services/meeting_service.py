@@ -10,12 +10,12 @@ def _local_generate(data: dict) -> dict:
     production, equipment, quality, energy, safety = data['production'], data['equipment'], data['quality'], data['energy'], data['safety']
     summary = f"{data['date']}制造管控中心整体运行基本平稳，生产完成率{production['completion_rate']}。设备方面发生{equipment['abnormal_count']}项异常，主要集中在{equipment['main_issue']}。质量合格率{quality['pass_rate']}，能源单耗{energy['unit_consumption']}，安全事故为{safety['incidents']}起。"
     slides = [
-        {'page_no':1,'title':'今日早会总览','content':f"生产完成率：{production['completion_rate']}\n设备异常：{equipment['abnormal_count']}项\n质量合格率：{quality['pass_rate']}\n安全事故：{safety['incidents']}起",'script':f"各位领导、同事，下面开始今日制造管控中心智能早会播报。昨日整体运行基本平稳，生产完成率为{production['completion_rate']}，质量合格率为{quality['pass_rate']}，安全事故为{safety['incidents']}起。"},
-        {'page_no':2,'title':'生产运行情况','content':f"计划产量：{production['plan']}吨\n实际产量：{production['actual']}吨\n完成率：{production['completion_rate']}\nA产线：{production['line_a']}\nB产线：{production['line_b']}",'script':f"生产方面，计划产量{production['plan']}吨，实际完成{production['actual']}吨，完成率{production['completion_rate']}。A产线运行平稳，B产线受设备短停影响，节奏有所波动。"},
-        {'page_no':3,'title':'设备状态与异常','content':f"设备异常：{equipment['abnormal_count']}项\n主要问题：{equipment['main_issue']}\n停机时长：{equipment['downtime_minutes']}分钟\n风险等级：{equipment['risk_level']}",'script':f"设备方面，共发生{equipment['abnormal_count']}项异常，主要问题为{equipment['main_issue']}，累计停机{equipment['downtime_minutes']}分钟，风险等级为{equipment['risk_level']}。"},
-        {'page_no':4,'title':'质量情况','content':f"质量合格率：{quality['pass_rate']}\n缺陷数量：{quality['defects']}项\n主要缺陷：{quality['main_defect']}\n趋势：{quality['trend']}",'script':f"质量方面，合格率为{quality['pass_rate']}，缺陷数量{quality['defects']}项，主要为{quality['main_defect']}，较昨日{quality['trend']}，需要持续关注。"},
-        {'page_no':5,'title':'能源消耗情况','content':f"电耗：{energy['electricity']}\n煤气：{energy['gas']}\n单耗：{energy['unit_consumption']}\n最大需量：{energy['peak_demand']}",'script':f"能源方面，昨日电耗{energy['electricity']}，煤气消耗{energy['gas']}，单耗{energy['unit_consumption']}，最大需量{energy['peak_demand']}，建议加强峰值用能管控。"},
-        {'page_no':6,'title':'今日重点关注','content':f"1. 关注B产线设备稳定性\n2. 跟踪表面划伤缺陷\n3. 控制最大需量峰值\n4. 加强{safety['focus']}",'script':f"今日重点关注四项工作：第一，关注B产线设备稳定性；第二，跟踪表面划伤缺陷；第三，控制最大需量峰值；第四，加强{safety['focus']}。"},
+        {'page_no':1,'title':'今日早会总览','content':f"生产完成率：{production['completion_rate']}\n设备异常：{equipment['abnormal_count']}项\n质量合格率：{quality['pass_rate']}\n安全事故：{safety['incidents']}起",'script':f"各位领导、同事，下面开始今日制造管控中心智能早会播报。昨日整体运行基本平稳，生产完成率为{production['completion_rate']}，质量合格率为{quality['pass_rate']}，安全事故为{safety['incidents']}起。", 'recognized_text': '', 'duration': 0.0},
+        {'page_no':2,'title':'生产运行情况','content':f"计划产量：{production['plan']}吨\n实际产量：{production['actual']}吨\n完成率：{production['completion_rate']}\nA产线：{production['line_a']}\nB产线：{production['line_b']}",'script':f"生产方面，计划产量{production['plan']}吨，实际完成{production['actual']}吨，完成率{production['completion_rate']}。A产线运行平稳，B产线受设备短停影响，节奏有所波动。", 'recognized_text': '', 'duration': 0.0},
+        {'page_no':3,'title':'设备状态与异常','content':f"设备异常：{equipment['abnormal_count']}项\n主要问题：{equipment['main_issue']}\n停机时长：{equipment['downtime_minutes']}分钟\n风险等级：{equipment['risk_level']}",'script':f"设备方面，共发生{equipment['abnormal_count']}项异常，主要问题为{equipment['main_issue']}，累计停机{equipment['downtime_minutes']}分钟，风险等级为{equipment['risk_level']}。", 'recognized_text': '', 'duration': 0.0},
+        {'page_no':4,'title':'质量情况','content':f"质量合格率：{quality['pass_rate']}\n缺陷数量：{quality['defects']}项\n主要缺陷：{quality['main_defect']}\n趋势：{quality['trend']}",'script':f"质量方面，合格率为{quality['pass_rate']}，缺陷数量{quality['defects']}项，主要为{quality['main_defect']}，较昨日{quality['trend']}，需要持续关注。", 'recognized_text': '', 'duration': 0.0},
+        {'page_no':5,'title':'能源消耗情况','content':f"电耗：{energy['electricity']}\n煤气：{energy['gas']}\n单耗：{energy['unit_consumption']}\n最大需量：{energy['peak_demand']}",'script':f"能源方面，昨日电耗{energy['electricity']}，煤气消耗{energy['gas']}，单耗{energy['unit_consumption']}，最大需量{energy['peak_demand']}，建议加强峰值用能管控。", 'recognized_text': '', 'duration': 0.0},
+        {'page_no':6,'title':'今日重点关注','content':f"1. 关注B产线设备稳定性\n2. 跟踪表面划伤缺陷\n3. 控制最大需量峰值\n4. 加强{safety['focus']}",'script':f"今日重点关注四项工作：第一，关注B产线设备稳定性；第二，跟踪表面划伤缺陷；第三，控制最大需量峰值；第四，加强{safety['focus']}。", 'recognized_text': '', 'duration': 0.0},
     ]
     return {'summary': summary, 'slides': slides}
 
@@ -65,7 +65,9 @@ def parse_ppt(file_path: str) -> list:
             'page_no': idx,
             'title': title or f"第{idx}页",
             'content': content.strip() or f"第{idx}页内容",
-            'script': f"下面播报第{idx}页内容：{title or f'第{idx}页'}。{content.strip() or '请查看PPT详情。'}"
+            'script': f"下面播报第{idx}页内容：{title or f'第{idx}页'}。{content.strip() or '请查看PPT详情。'}",
+            'recognized_text': '',
+            'duration': 0.0
         })
     
     return slides
@@ -96,6 +98,8 @@ def update_slide(meeting_id: int, slide_index: int, slide_data: dict) -> dict:
     MEETING_STORE[meeting_id]['slides'][slide_index]['title'] = slide_data.get('title', '')
     MEETING_STORE[meeting_id]['slides'][slide_index]['content'] = slide_data.get('content', '')
     MEETING_STORE[meeting_id]['slides'][slide_index]['script'] = slide_data.get('script', '')
+    MEETING_STORE[meeting_id]['slides'][slide_index]['recognized_text'] = slide_data.get('recognized_text', '')
+    MEETING_STORE[meeting_id]['slides'][slide_index]['duration'] = slide_data.get('duration', 0.0)
     
     # 如果有单页音频，清空对应的音频
     if 'slide_audio_urls' in MEETING_STORE[meeting_id] and len(MEETING_STORE[meeting_id]['slide_audio_urls']) > slide_index:

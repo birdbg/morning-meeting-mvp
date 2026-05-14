@@ -15,7 +15,7 @@
       </div>
     </div>
     <div style="display:grid;grid-template-columns:1fr 360px;gap:20px">
-      <div class="slide-box" style="min-height:540px">
+      <div class="slide-box" style="min-height:540px; display: flex; flex-direction: column;">
         <div v-if="meeting.ppt_url">
           <div style="margin-bottom: 10px;">
             <el-button type="primary" size="small" @click="showPptModal = true">
@@ -25,33 +25,48 @@
               下载PPT
             </el-link>
           </div>
-          <div class="slide-title">{{ currentSlide.title }}</div>
-          <div class="slide-content">{{ currentSlide.content }}</div>
         </div>
-        <div v-else>
-          <div class="slide-title">{{ currentSlide.title }}</div>
-          <div class="slide-content">{{ currentSlide.content }}</div>
+        <!-- PPT画面区域 -->
+        <div class="ppt-preview">
+          <div class="ppt-title">{{ currentSlide.title }}</div>
+          <div class="ppt-content">{{ currentSlide.content }}</div>
+        </div>
+        <!-- 配套文字区域 -->
+        <div class="slide-script" style="margin-top: auto; padding-top: 16px; border-top: 1px solid #eee;">
+          <div style="font-weight: 600; color: #333; margin-bottom: 8px;">配套文字：</div>
+          <div class="script">{{ currentSlide.script }}</div>
         </div>
       </div>
       <div class="card">
-        <h3>AI播报字幕</h3>
-        <div class="script">{{ currentSlide.script }}</div>
-        <div style="margin-top:24px">
-          <audio 
-            v-if="getSlideAudioUrl(currentIndex)" 
-            ref="audioRef" 
-            :src="baseUrl + getSlideAudioUrl(currentIndex)" 
-            controls 
-            style="width:100%"
-            @ended="onAudioEnded"
-            @error="onAudioError"
-          ></audio>
-          <el-alert v-else title="此页还没有生成语音，请先回到详情页生成。" type="warning" show-icon />
-        </div>
-        <div style="margin-top:24px">
-          <el-progress :percentage="progress" />
-        </div>
-      </div>
+             <h3>AI播报字幕</h3>
+             <div class="script">{{ currentSlide.script }}</div>
+             <div v-if="currentSlide.recognized_text" style="margin-top:12px;padding:8px;background:#f5f5f5;border-radius:4px;font-size:13px">
+               <strong>识别文本：</strong>{{ currentSlide.recognized_text }}
+             </div>
+             <div style="margin-top:24px">
+               <audio
+                 v-if="getSlideAudioUrl(currentIndex)"
+                 ref="audioRef"
+                 :src="baseUrl + getSlideAudioUrl(currentIndex)"
+                 style="width:100%"
+                 @timeupdate="onTimeUpdate"
+                 @ended="onAudioEnded"
+                 @loadedmetadata="onLoadedMetadata"
+                 @error="onAudioError"
+               ></audio>
+               <el-alert v-else title="此页还没有生成语音，请先回到详情页生成。" type="warning" show-icon />
+             </div>
+             <div style="margin-top:16px;display:flex;align-items:center;gap:12px">
+               <el-button type="primary" size="large" circle @click="togglePlay">
+                 {{ isPlaying ? '⏸' : '▶' }}
+               </el-button>
+               <span style="min-width:80px">{{ formatTime(currentTime) }} / {{ formatTime(currentDuration) }}</span>
+               <el-switch v-model="autoNextEnabled" active-text="播完自动翻页" />
+             </div>
+             <div style="margin-top:16px">
+               <el-progress :percentage="slideProgress" :format="p => p + '%'" />
+             </div>
+           </div>
     </div>
     
     <!-- PPT预览弹窗 -->
@@ -87,83 +102,160 @@ const audioRef = ref<HTMLAudioElement | null>(null)
 const baseUrl = 'http://127.0.0.1:8000'
 const showPptModal = ref(false)
 
+// 新增播放控制相关状态
+const isPlaying = ref(false)
+const currentTime = ref(0)
+const currentDuration = ref(0)
+const autoNextEnabled = ref(true)
+
 const currentSlide = computed(() => meeting.value?.slides?.[currentIndex.value] || {})
-const progress = computed(() => !meeting.value ? 0 : Math.round(((currentIndex.value + 1) / meeting.value.slides.length) * 100))
+const slideProgress = computed(() => {
+ if (!currentDuration.value) return 0
+ return Math.round((currentTime.value / currentDuration.value) * 100)
+})
 
 function getSlideAudioUrl(idx: number) {
-  if (!meeting.value?.slide_audio_urls) return null
-  return meeting.value.slide_audio_urls[idx]
+ if (!meeting.value?.slide_audio_urls) return null
+ return meeting.value.slide_audio_urls[idx]
 }
 
 async function load() {
-  meeting.value = await getMeeting(route.params.id as string)
+ meeting.value = await getMeeting(route.params.id as string)
+}
+
+function formatTime(seconds: number): string {
+ const mins = Math.floor(seconds / 60)
+ const secs = Math.floor(seconds % 60)
+ return `${mins}:${secs.toString().padStart(2, '0')}`
+}
+
+function togglePlay() {
+ if (isPlaying.value) {
+   pause()
+ } else {
+   start()
+ }
 }
 
 function start() {
-  // 播放当前页音频
-  if (audioRef.value) {
-    audioRef.value.currentTime = 0
-    audioRef.value.play().catch(e => {
-      console.log('自动播放被阻止，请手动点击播放', e)
-    })
-  }
+ // 播放当前页音频
+ if (audioRef.value) {
+   audioRef.value.currentTime = 0
+   audioRef.value.play().catch(e => {
+     console.log('自动播放被阻止，请手动点击播放', e)
+   })
+   isPlaying.value = true
+ }
 }
 
 function pause() {
-  if (audioRef.value) {
-    audioRef.value.pause()
-  }
-  if (timer.value) clearInterval(timer.value)
+ if (audioRef.value) {
+   audioRef.value.pause()
+ }
+ if (timer.value) clearInterval(timer.value)
+ isPlaying.value = false
 }
 
 function prev() {
-  if (!meeting.value) return
-  if (currentIndex.value > 0) {
-    currentIndex.value--
-  }
+ if (!meeting.value) return
+ if (currentIndex.value > 0) {
+   currentIndex.value--
+ }
 }
 
 function next() {
-  if (!meeting.value) return
-  if (currentIndex.value < meeting.value.slides.length - 1) {
-    currentIndex.value++
-  } else {
-    pause()
-  }
+ if (!meeting.value) return
+ if (currentIndex.value < meeting.value.slides.length - 1) {
+   currentIndex.value++
+ } else {
+   pause()
+ }
+}
+
+function onTimeUpdate() {
+ if (audioRef.value) {
+   currentTime.value = audioRef.value.currentTime
+ }
+}
+
+function onLoadedMetadata() {
+ if (audioRef.value) {
+   currentDuration.value = audioRef.value.duration
+   // 如果有预设时长，使用预设值
+   const slideDuration = currentSlide.value.duration
+   if (slideDuration > 0) {
+     currentDuration.value = slideDuration
+   }
+ }
 }
 
 function onAudioEnded() {
-  // 当前页音频播放完毕，自动跳到下一页
-  if (currentIndex.value < meeting.value.slides.length - 1) {
-    next()
-  } else {
-    pause()
-  }
+ // 当前页音频播放完毕
+ isPlaying.value = false
+ currentTime.value = 0
+ 
+ if (autoNextEnabled.value && currentIndex.value < meeting.value.slides.length - 1) {
+   next()
+   // 自动播放下一页
+   setTimeout(() => {
+     if (getSlideAudioUrl(currentIndex.value)) {
+       start()
+     }
+   }, 500)
+ } else {
+   pause()
+ }
 }
 
 function onAudioError(e: Event) {
-  console.log('音频加载失败', e)
-  // 如果音频失败，仍可以手动翻页
+ console.log('音频加载失败', e)
+ isPlaying.value = false
+ // 如果音频失败，仍可以手动翻页
 }
 
 function downloadPpt() {
-  if (meeting.value?.ppt_url) {
-    window.open(baseUrl + meeting.value.ppt_url, '_blank')
-  }
+ if (meeting.value?.ppt_url) {
+   window.open(baseUrl + meeting.value.ppt_url, '_blank')
+ }
 }
 
-// 监听当前页变化，自动播放新页面音频
+// 监听当前页变化，重置播放状态并加载新页面音频
 watch(currentIndex, () => {
-  if (audioRef.value && getSlideAudioUrl(currentIndex.value)) {
-    audioRef.value.currentTime = 0
-    audioRef.value.play().catch(e => {
-      console.log('自动播放被阻止', e)
-    })
-  }
+ isPlaying.value = false
+ currentTime.value = 0
+ currentDuration.value = 0
+ 
+ if (audioRef.value) {
+   audioRef.value.pause()
+   audioRef.value.currentTime = 0
+ }
 })
 
 onMounted(load)
 onUnmounted(() => {
-  if (timer.value) clearInterval(timer.value)
+ if (timer.value) clearInterval(timer.value)
 })
 </script>
+
+<style scoped>
+.ppt-preview {
+  background: linear-gradient(135deg, #fff, #eef4ff);
+  border-radius: 12px;
+  padding: 24px;
+  min-height: 300px;
+  border: 1px solid #dce6f8;
+  flex: 1;
+}
+.ppt-title {
+  font-size: 28px;
+  font-weight: 800;
+  margin-bottom: 16px;
+  color: #1a1a1a;
+}
+.ppt-content {
+  font-size: 18px;
+  line-height: 1.8;
+  white-space: pre-line;
+  color: #333;
+}
+</style>
