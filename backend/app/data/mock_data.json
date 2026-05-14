@@ -1,0 +1,35 @@
+{
+  "date": "2026-05-14",
+  "plant": "制造管控中心",
+  "production": {
+    "plan": 10000,
+    "actual": 9820,
+    "completion_rate": "98.2%",
+    "line_a": "运行平稳，完成率101.3%",
+    "line_b": "受设备短停影响，完成率94.8%",
+    "downtime_minutes": 38
+  },
+  "equipment": {
+    "abnormal_count": 3,
+    "main_issue": "B产线卷取区域短时波动",
+    "downtime_minutes": 38,
+    "risk_level": "中"
+  },
+  "quality": {
+    "pass_rate": "99.12%",
+    "defects": 7,
+    "main_defect": "表面轻微划伤",
+    "trend": "较昨日略有上升"
+  },
+  "energy": {
+    "electricity": "128.6万kWh",
+    "gas": "42.3万m³",
+    "unit_consumption": "较计划高1.8%",
+    "peak_demand": "接近合同上限"
+  },
+  "safety": {
+    "incidents": 0,
+    "risks": 2,
+    "focus": "高温区域巡检与检修作业票管控"
+  }
+}
