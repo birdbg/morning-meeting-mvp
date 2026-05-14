@@ -1,0 +1,9 @@
+
+fastapi
+uvicorn
+langchain
+langgraph
+python-pptx
+edge-tts
+psycopg2-binary
+redis
