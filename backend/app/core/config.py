@@ -41,5 +41,7 @@ LLM_MODEL = _runtime_config['LLM_MODEL']
 STORAGE_DIR = BASE_DIR / 'storage'
 PPT_DIR = STORAGE_DIR / 'ppt'
 AUDIO_DIR = STORAGE_DIR / 'audio'
+PPT_SLIDES_DIR = STORAGE_DIR / 'ppt_slides'
 PPT_DIR.mkdir(parents=True, exist_ok=True)
 AUDIO_DIR.mkdir(parents=True, exist_ok=True)
+PPT_SLIDES_DIR.mkdir(parents=True, exist_ok=True)

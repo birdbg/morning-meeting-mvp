@@ -1,9 +1,9 @@
 from app.services.data_service import load_mock_data
 from app.core.llm import call_llm
-import json
-from datetime import datetime
 from pptx import Presentation
 from pathlib import Path
+import json
+from datetime import datetime
 MEETING_STORE = {}
 
 def _local_generate(data: dict) -> dict:
@@ -37,7 +37,12 @@ def generate_meeting() -> dict:
     MEETING_STORE[meeting_id] = meeting
     return meeting
 
-def get_meeting(meeting_id: int): return MEETING_STORE.get(meeting_id)
+def get_meeting(meeting_id: int):
+    meeting = MEETING_STORE.get(meeting_id)
+    if meeting:
+        if 'slide_audio_urls' not in meeting or meeting['slide_audio_urls'] is None:
+            meeting['slide_audio_urls'] = [None] * len(meeting['slides'])
+    return meeting
 def list_meetings(): return list(MEETING_STORE.values())
 def update_meeting_file(meeting_id: int, field: str, value: str):
     if meeting_id in MEETING_STORE: MEETING_STORE[meeting_id][field] = value

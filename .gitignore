@@ -10,3 +10,6 @@ env/
 *.pptx
 backend/app/storage/
 frontend/node_modules/
+*.dmg
+*.dmg.meta4
+*.dmg.sig

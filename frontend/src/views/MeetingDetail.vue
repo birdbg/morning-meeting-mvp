@@ -29,7 +29,7 @@
         <el-link :href="baseUrl + meeting.ppt_url" type="primary" target="_blank">下载PPT</el-link>
       </p>
     </div>
-    <div style="display:grid;grid-template-columns:260px 1fr 360px;gap:16px;margin-top:20px">
+    <div class="detail-grid">
       <div class="card page-directory">
         <h3>页面目录</h3>
         <el-menu :default-active="String(currentIndex)" @select="(idx: string) => currentIndex = Number(idx)">
@@ -72,10 +72,14 @@
                       </el-form>
                     </div>
         <div v-else>
-                 <div class="slide-content">{{ currentSlide.content }}</div>
-                 <div v-if="currentSlide.recognized_text" style="margin-top:12px;padding:8px;background:#f5f5f5;border-radius:4px">
-                   <strong>识别文本：</strong>{{ currentSlide.recognized_text }}
-                 </div>
+          <div class="slide-content-wrapper">
+            <div class="slide-content">{{ currentSlide.content }}</div>
+          </div>
+          <div v-if="currentSlide.recognized_text" class="slide-content-wrapper" style="margin-top:12px;">
+            <div class="recognized-text-display">
+              <strong>识别文本：</strong>{{ currentSlide.recognized_text }}
+            </div>
+          </div>
                  <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap">
                    <el-button size="small" type="warning" :loading="regenerateLoading" @click="onRegenerateScript">
                      重新生成播报稿
@@ -95,7 +99,7 @@
                  />
                </div>
       </div>
-      <div class="card">
+      <div class="card script-panel">
         <h3>逐页播报稿</h3>
         <div class="script">{{ currentSlide.script }}</div>
       </div>
@@ -266,14 +270,114 @@ onMounted(load)
 </script>
 
 <style scoped>
+.page {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+.detail-grid {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr) 360px;
+  gap: 16px;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.card {
+  max-width: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.slide-box {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.slide-content {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+  box-sizing: border-box;
+}
+.slide-content-wrapper {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  max-height: 420px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+.recognized-text-display {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+  box-sizing: border-box;
+}
+.script {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+  box-sizing: border-box;
+}
+.page-directory {
+  width: 260px;
+  max-width: 260px;
+  min-width: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+.script-panel {
+  width: 360px;
+  max-width: 360px;
+  min-width: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+.page-directory :deep(.el-menu) {
+  max-width: 100%;
+  overflow: hidden;
+}
+.page-directory :deep(.el-menu-item span) {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  word-break: break-word;
+}
 .slide-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   margin-bottom: 16px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 .slide-header .slide-title {
   margin-bottom: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 :deep(.el-menu-item) {
   white-space: normal;

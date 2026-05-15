@@ -1,4 +1,3 @@
-
 <template>
   <div class="page" v-if="meeting">
     <div class="header">
@@ -16,20 +15,38 @@
     </div>
     <div style="display:grid;grid-template-columns:1fr 360px;gap:20px">
       <div class="slide-box" style="min-height:540px; display: flex; flex-direction: column;">
-        <div v-if="meeting.ppt_url">
-          <div style="margin-bottom: 10px;">
-            <el-button type="primary" size="small" @click="showPptModal = true">
-              打开PPT文档
+        <div v-if="meeting.ppt_url" style="margin-bottom: 10px; display: flex; gap: 8px; align-items: center;">
+            <el-button type="primary" size="small" @click="openPpt">
+              🎤 打开 PPT
             </el-button>
-            <el-link :href="baseUrl + meeting.ppt_url" type="primary" target="_blank" style="margin-left: 10px;">
-              下载PPT
-            </el-link>
+            <el-button size="small" @click="downloadPpt">
+              📥 下载 PPT
+            </el-button>
           </div>
-        </div>
         <!-- PPT画面区域 -->
-        <div class="ppt-preview">
-          <div class="ppt-title">{{ currentSlide.title }}</div>
-          <div class="ppt-content">{{ currentSlide.content }}</div>
+        <div class="ppt-stage">
+          <div v-if="meeting.ppt_url" class="ppt-viewer-placeholder">
+            <div class="ppt-viewer-icon">📊</div>
+            <div class="ppt-viewer-title">PPT 已准备就绪</div>
+            <div class="ppt-viewer-desc">点击下方按钮在新窗口中打开 PowerPoint 演示</div>
+            <div style="margin-top: 16px; display: flex; gap: 12px; justify-content: center;">
+              <el-button type="primary" size="large" @click="openPpt">
+                🎤 打开 PPT
+              </el-button>
+              <el-button size="large" @click="downloadPpt">
+                📥 下载 PPT
+              </el-button>
+            </div>
+            <div class="ppt-viewer-hint">
+              <span v-if="currentIndex < meeting.slides.length">
+                当前播放第 {{ currentIndex + 1 }} 页 / 共 {{ meeting.slides.length }} 页
+              </span>
+            </div>
+          </div>
+          <div v-else class="ppt-placeholder">
+            <div class="ppt-placeholder-title">暂无 PPT</div>
+            <div class="ppt-placeholder-desc">请先在详情页上传 PPT</div>
+          </div>
         </div>
         <!-- 配套文字区域 -->
         <div class="slide-script" style="margin-top: auto; padding-top: 16px; border-top: 1px solid #eee;">
@@ -64,28 +81,12 @@
                <el-switch v-model="autoNextEnabled" active-text="播完自动翻页" />
              </div>
              <div style="margin-top:16px">
-               <el-progress :percentage="slideProgress" :format="p => p + '%'" />
+               <el-progress :percentage="slideProgress" :format="(p: number) => p + '%'" />
              </div>
            </div>
     </div>
     
-    <!-- PPT预览弹窗 -->
-    <el-dialog v-model="showPptModal" title="PPT文档预览" width="80%">
-      <div style="text-align: center; padding: 20px;">
-        <el-alert 
-          title="提示" 
-          type="info" 
-          :closable="false"
-          style="margin-bottom: 20px;"
-        >
-          <template #default>
-            <p>Microsoft Office Online Viewer需要公网可访问的URL。</p>
-            <p>请下载PPT后在本地查看，或配置公网访问地址。</p>
-          </template>
-        </el-alert>
-        <el-button type="primary" @click="downloadPpt">下载PPT文档</el-button>
-      </div>
-    </el-dialog>
+    
   </div>
 </template>
 
@@ -102,6 +103,18 @@ const audioRef = ref<HTMLAudioElement | null>(null)
 const baseUrl = 'http://127.0.0.1:8000'
 const showPptModal = ref(false)
 
+function openPpt() {
+  if (meeting.value?.ppt_url) {
+    window.open(baseUrl + meeting.value.ppt_url, '_blank')
+  }
+}
+
+function openPptInNewWindow() {
+  if (meeting.value?.ppt_url) {
+    window.open(baseUrl + meeting.value.ppt_url, '_blank')
+  }
+}
+
 // 新增播放控制相关状态
 const isPlaying = ref(false)
 const currentTime = ref(0)
@@ -110,134 +123,240 @@ const autoNextEnabled = ref(true)
 
 const currentSlide = computed(() => meeting.value?.slides?.[currentIndex.value] || {})
 const slideProgress = computed(() => {
- if (!currentDuration.value) return 0
- return Math.round((currentTime.value / currentDuration.value) * 100)
+  if (!currentDuration.value) return 0
+  return Math.round((currentTime.value / currentDuration.value) * 100)
+})
+
+const meetingPptUrl = computed(() => {
+  const m = meeting.value || {}
+  return (
+    m.ppt_url ||
+    m.ppt_file ||
+    m.ppt_path ||
+    m.pptx_url ||
+    ''
+  )
 })
 
 function getSlideAudioUrl(idx: number) {
- if (!meeting.value?.slide_audio_urls) return null
- return meeting.value.slide_audio_urls[idx]
+  if (!meeting.value?.slide_audio_urls) return null
+  return meeting.value.slide_audio_urls[idx]
 }
 
 async function load() {
- meeting.value = await getMeeting(route.params.id as string)
+  meeting.value = await getMeeting(route.params.id as string)
 }
 
 function formatTime(seconds: number): string {
- const mins = Math.floor(seconds / 60)
- const secs = Math.floor(seconds % 60)
- return `${mins}:${secs.toString().padStart(2, '0')}`
+  const mins = Math.floor(seconds / 60)
+  const secs = Math.floor(seconds % 60)
+  return `${mins}:${secs.toString().padStart(2, '0')}`
 }
 
 function togglePlay() {
- if (isPlaying.value) {
-   pause()
- } else {
-   start()
- }
+  if (isPlaying.value) {
+    pause()
+  } else {
+    start()
+  }
 }
 
 function start() {
- // 播放当前页音频
- if (audioRef.value) {
-   audioRef.value.currentTime = 0
-   audioRef.value.play().catch(e => {
-     console.log('自动播放被阻止，请手动点击播放', e)
-   })
-   isPlaying.value = true
- }
+  // 检查当前页是否有音频
+  const audioUrl = getSlideAudioUrl(currentIndex.value)
+  
+  if (audioUrl) {
+    // 有音频，播放音频
+    // 创建新的Audio对象来播放
+    const audio = new Audio(baseUrl + audioUrl)
+    audio.play().then(() => {
+      isPlaying.value = true
+      // 监听播放结束
+      audio.onended = () => {
+        onAudioEnded()
+      }
+      // 每秒更新进度
+      audio.ontimeupdate = () => {
+        currentTime.value = audio.currentTime
+      }
+      audio.onloadedmetadata = () => {
+        currentDuration.value = audio.duration
+      }
+      // 保存audio对象以便暂停
+      audioRef.value = audio as any
+    }).catch(e => {
+      console.log('自动播放被阻止，请手动点击播放', e)
+    })
+  } else if (!audioUrl) {
+    // 没有音频，设置播报状态，2秒后自动翻页
+    isPlaying.value = true
+    if (autoNextEnabled.value) {
+      startNoAudioTimer()
+    }
+  }
+}
+
+// 无音频时的自动翻页定时器
+function startNoAudioTimer() {
+  if (timer.value) clearTimeout(timer.value)
+  timer.value = setTimeout(() => {
+    if (currentIndex.value < meeting.value.slides.length - 1) {
+      next()
+      // 翻页后继续检查，如果新页面也没有音频，继续定时器
+      setTimeout(() => {
+        if (!getSlideAudioUrl(currentIndex.value) && isPlaying.value) {
+          startNoAudioTimer()
+        }
+      }, 100)
+    } else {
+      pause()
+    }
+  }, 2000)
 }
 
 function pause() {
- if (audioRef.value) {
-   audioRef.value.pause()
- }
- if (timer.value) clearInterval(timer.value)
- isPlaying.value = false
+  if (audioRef.value && typeof audioRef.value.pause === 'function') {
+    audioRef.value.pause()
+  }
+  if (timer.value) clearTimeout(timer.value)
+  isPlaying.value = false
 }
 
 function prev() {
- if (!meeting.value) return
- if (currentIndex.value > 0) {
-   currentIndex.value--
- }
+  if (!meeting.value) return
+  if (currentIndex.value > 0) {
+    currentIndex.value--
+  }
 }
 
 function next() {
- if (!meeting.value) return
- if (currentIndex.value < meeting.value.slides.length - 1) {
-   currentIndex.value++
- } else {
-   pause()
- }
+  if (!meeting.value) return
+  if (currentIndex.value < meeting.value.slides.length - 1) {
+    currentIndex.value++
+  } else {
+    pause()
+  }
 }
 
 function onTimeUpdate() {
- if (audioRef.value) {
-   currentTime.value = audioRef.value.currentTime
- }
+  if (audioRef.value) {
+    currentTime.value = audioRef.value.currentTime
+  }
 }
 
 function onLoadedMetadata() {
- if (audioRef.value) {
-   currentDuration.value = audioRef.value.duration
-   // 如果有预设时长，使用预设值
-   const slideDuration = currentSlide.value.duration
-   if (slideDuration > 0) {
-     currentDuration.value = slideDuration
-   }
- }
+  if (audioRef.value) {
+    currentDuration.value = audioRef.value.duration
+    // 如果有预设时长，使用预设值
+    const slideDuration = currentSlide.value.duration
+    if (slideDuration > 0) {
+      currentDuration.value = slideDuration
+    }
+  }
 }
 
 function onAudioEnded() {
- // 当前页音频播放完毕
- isPlaying.value = false
- currentTime.value = 0
- 
- if (autoNextEnabled.value && currentIndex.value < meeting.value.slides.length - 1) {
-   next()
-   // 自动播放下一页
-   setTimeout(() => {
-     if (getSlideAudioUrl(currentIndex.value)) {
-       start()
-     }
-   }, 500)
- } else {
-   pause()
- }
+  // 当前页音频播放完毕
+  isPlaying.value = false
+  currentTime.value = 0
+  
+  if (autoNextEnabled.value && currentIndex.value < meeting.value.slides.length - 1) {
+    next()
+    // 检查下一页是否有音频
+    const nextAudioUrl = getSlideAudioUrl(currentIndex.value)
+    if (nextAudioUrl) {
+      // 有音频，500ms后自动播放
+      setTimeout(() => start(), 500)
+    } else {
+      // 没有音频，设置播报状态并启动2秒定时器
+      isPlaying.value = true
+      startNoAudioTimer()
+    }
+  } else {
+    pause()
+  }
 }
 
 function onAudioError(e: Event) {
- console.log('音频加载失败', e)
- isPlaying.value = false
- // 如果音频失败，仍可以手动翻页
+  isPlaying.value = false
+  // 如果音频失败，仍可以手动翻页
 }
 
 function downloadPpt() {
- if (meeting.value?.ppt_url) {
-   window.open(baseUrl + meeting.value.ppt_url, '_blank')
- }
+  if (meeting.value?.ppt_url) {
+    window.open(baseUrl + meeting.value.ppt_url, '_blank')
+  }
 }
 
 // 监听当前页变化，重置播放状态并加载新页面音频
 watch(currentIndex, () => {
- isPlaying.value = false
- currentTime.value = 0
- currentDuration.value = 0
- 
- if (audioRef.value) {
-   audioRef.value.pause()
-   audioRef.value.currentTime = 0
- }
+  currentTime.value = 0
+  currentDuration.value = 0
+  
+  if (audioRef.value) {
+    audioRef.value.pause()
+    audioRef.value.currentTime = 0
+  }
 })
 
 onMounted(load)
 onUnmounted(() => {
- if (timer.value) clearInterval(timer.value)
+  if (timer.value) clearInterval(timer.value)
 })
 </script>
 
 <style scoped>
+.ppt-stage {
+  width: 100%;
+  height: 520px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #f8fafc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.ppt-page-image {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.pdf-iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+}
+
+.ppt-placeholder {
+  text-align: center;
+  color: #64748b;
+  padding: 32px;
+}
+
+.ppt-placeholder-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #334155;
+  margin-bottom: 12px;
+}
+
+.ppt-placeholder-desc {
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.ppt-placeholder-page {
+  margin-top: 16px;
+  font-size: 14px;
+  color: #94a3b8;
+}
+
 .ppt-preview {
   background: linear-gradient(135deg, #fff, #eef4ff);
   border-radius: 12px;
@@ -257,5 +376,39 @@ onUnmounted(() => {
   line-height: 1.8;
   white-space: pre-line;
   color: #333;
+}
+
+.ppt-viewer-placeholder {
+  text-align: center;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+
+.ppt-viewer-icon {
+  font-size: 64px;
+  margin-bottom: 16px;
+}
+
+.ppt-viewer-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin-bottom: 8px;
+}
+
+.ppt-viewer-desc {
+  font-size: 14px;
+  color: #64748b;
+  margin-bottom: 8px;
+}
+
+.ppt-viewer-hint {
+  margin-top: 16px;
+  font-size: 14px;
+  color: #64748b;
 }
 </style>
